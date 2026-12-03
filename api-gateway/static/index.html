@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rendez-vous & suivi · ClairSanté</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="http://127.0.0.1:5000/"><span class="brand-mark">✳</span><span>ClairSanté</span></a>
+    <a class="return-link" href="http://127.0.0.1:5000/">Retour</a>
+  </header>
+
+  <main>
+    <section class="service-grid" aria-label="Rendez-vous et suivi">
+      <button class="service-button" type="button" data-open-dialog="appointment-dialog">
+        <span class="service-icon">＋</span><span class="service-copy"><strong>Prendre un rendez-vous</strong></span><span class="service-arrow">→</span>
+      </button>
+      <button class="service-button" type="button" data-open-dialog="appointments-dialog">
+        <span class="service-icon">▤</span><span class="service-copy"><strong>Mes rendez-vous</strong></span><span class="service-arrow">→</span>
+      </button>
+      <button class="service-button" type="button" data-open-dialog="profile-dialog">
+        <span class="service-icon">♙</span><span class="service-copy"><strong>Profil patient</strong></span><span class="service-arrow">→</span>
+      </button>
+      <button class="service-button" type="button" data-open-dialog="prescriptions-dialog">
+        <span class="service-icon">▧</span><span class="service-copy"><strong>Prescriptions</strong></span><span class="service-arrow">→</span>
+      </button>
+      <button class="service-button" type="button" data-open-dialog="dashboard-dialog">
+        <span class="service-icon">◫</span><span class="service-copy"><strong>Dossier médical</strong></span><span class="service-arrow">→</span>
+      </button>
+      <button class="service-button" type="button" data-open-dialog="telemetry-dialog">
+        <span class="service-icon">♡</span><span class="service-copy"><strong>Surveillance</strong></span><span class="service-arrow">→</span>
+      </button>
+      <button class="service-button" type="button" data-open-dialog="soap-verify-dialog">
+        <span class="service-icon">✓</span><span class="service-copy"><strong>Droits d’assurance</strong></span><span class="service-arrow">→</span>
+      </button>
+      <button class="service-button" type="button" data-open-dialog="soap-emit-dialog">
+        <span class="service-icon">＋</span><span class="service-copy"><strong>Feuille de soins</strong></span><span class="service-arrow">→</span>
+      </button>
+      <button class="service-button" type="button" data-open-dialog="soap-history-dialog">
+        <span class="service-icon">↗</span><span class="service-copy"><strong>Historique des soins</strong></span><span class="service-arrow">→</span>
+      </button>
+      <button class="service-button" type="button" data-open-dialog="soap-compare-dialog">
+        <span class="service-icon">⇄</span><span class="service-copy"><strong>Comparer deux feuilles</strong></span><span class="service-arrow">→</span>
+      </button>
+    </section>
+  </main>
+
+  <dialog class="app-dialog" id="appointment-dialog" aria-labelledby="appointment-title">
+    <div class="dialog-heading"><h2 id="appointment-title">Prendre un rendez-vous</h2><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <form id="appointment-form" class="dialog-content form-stack">
+      <input name="appointment_id" type="hidden">
+      <label>Patient<select name="patient_id" class="patient-options" required></select></label>
+      <label>Médecin / service<input name="doctor" value="Service d'urgence" required></label>
+      <label>Date<input name="appointment_date" type="date" required></label>
+      <label>Heure<select name="appointment_time" required><option value="">Choisir une date</option></select></label>
+      <label>Motif<input name="reason" maxlength="500"></label>
+      <div class="dialog-actions"><button class="button secondary" type="button" data-close-dialog>Fermer</button><button type="submit">Réserver</button></div>
+    </form>
+    <section class="dialog-result" id="appointment-result" aria-live="polite" hidden></section>
+  </dialog>
+
+  <dialog class="app-dialog" id="appointments-dialog" aria-labelledby="appointments-title">
+    <div class="dialog-heading"><h2 id="appointments-title">Mes rendez-vous</h2><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <div class="dialog-content"><div class="appointment-list" id="appointments-result" aria-live="polite"></div></div>
+  </dialog>
+
+  <dialog class="app-dialog" id="profile-dialog" aria-labelledby="profile-title">
+    <div class="dialog-heading"><h2 id="profile-title">Profil patient</h2><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <form id="profile-form" class="dialog-content form-stack">
+      <label>Patient<select name="patient_id" class="patient-options" required></select></label>
+      <label>Nom complet<input name="name" required></label>
+      <label>Date de naissance<input name="birth_date" type="date" required></label>
+      <label>E-mail<input name="email" type="email"></label>
+      <label>Téléphone<input name="phone"></label>
+      <label>Adresse<input name="address"></label>
+      <div class="dialog-actions"><button class="button secondary" type="button" data-close-dialog>Fermer</button><button type="submit">Enregistrer</button></div>
+    </form>
+    <section class="dialog-result" id="profile-result" aria-live="polite" hidden></section>
+  </dialog>
+
+  <dialog class="app-dialog" id="prescriptions-dialog" aria-labelledby="prescriptions-title">
+    <div class="dialog-heading"><h2 id="prescriptions-title">Prescriptions</h2><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <form id="prescriptions-form" class="dialog-content form-stack">
+      <label>Patient<select id="prescription-patient" class="patient-options"></select></label>
+      <button class="align-start" type="submit">Consulter</button>
+    </form>
+    <section class="dialog-result" id="prescriptions-result" aria-live="polite" hidden></section>
+  </dialog>
+
+  <dialog class="app-dialog wide-dialog" id="dashboard-dialog" aria-labelledby="dashboard-title">
+    <div class="dialog-heading"><h2 id="dashboard-title">Dossier médical</h2><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <div class="dialog-content form-stack">
+      <form id="dashboard-form" class="filter-row">
+        <label>Service<select name="department"><option value="">Tous</option><option>Cardiologie</option><option>Endocrinologie</option><option>Médecine générale</option><option>Pneumologie</option></select></label>
+        <label>Pathologie<input name="pathology" placeholder="Toutes"></label>
+        <label>Risque<select name="risk_level"><option value="">Tous</option><option>ÉLEVÉ</option><option>MOYEN</option><option>FAIBLE</option></select></label>
+        <button type="submit">Filtrer</button>
+      </form>
+    </div>
+    <section class="dialog-result" id="dashboard-results" aria-live="polite" hidden></section>
+  </dialog>
+
+  <dialog class="app-dialog" id="telemetry-dialog" aria-labelledby="telemetry-title">
+    <div class="dialog-heading"><h2 id="telemetry-title">Surveillance biométrique</h2><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <form id="telemetry-form" class="dialog-content form-stack">
+      <label>Patient<select name="patient_id" class="patient-options" required></select></label>
+      <label>Fréquence cardiaque (bpm)<input name="heart_rate_bpm" type="number" min="0" max="300" value="78" required></label>
+      <label>Saturation SpO₂ (%)<input name="spo2_percent" type="number" min="0" max="100" value="98" required></label>
+      <label class="checkbox-label"><input name="fall_detected" type="checkbox"> Chute détectée</label>
+      <div class="dialog-actions"><button class="button secondary" type="button" data-close-dialog>Fermer</button><button type="submit">Envoyer la mesure</button></div>
+    </form>
+    <section class="dialog-result" id="telemetry-result" aria-live="polite" hidden></section>
+  </dialog>
+
+  <dialog class="app-dialog" id="soap-verify-dialog" aria-labelledby="soap-verify-dialog-title">
+    <div class="dialog-heading"><h2 id="soap-verify-dialog-title">Droits d’assurance</h2><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <form id="soap-verify-form" class="dialog-content form-stack">
+      <label>Patient<select name="patient_id" class="patient-options" required></select></label>
+      <label>Acte<select name="act_code" required><option value="C">C · Consultation généraliste</option><option value="CS">CS · Consultation spécialiste</option><option value="K">K · Acte chirurgical</option><option value="Z">Z · Radiologie</option><option value="B">B · Biologie</option><option value="AMI">AMI · Soins infirmiers</option><option value="URG">URG · Urgence</option></select></label>
+      <label>Date de l’acte<input name="date" type="date" class="soap-date" required></label>
+      <div class="dialog-actions"><button class="button secondary" type="button" data-close-dialog>Fermer</button><button type="submit">Vérifier</button></div>
+    </form>
+    <section class="dialog-result" id="soap-verify-result" aria-live="polite" hidden></section>
+  </dialog>
+
+  <dialog class="app-dialog" id="soap-emit-dialog" aria-labelledby="soap-emit-dialog-title">
+    <div class="dialog-heading"><h2 id="soap-emit-dialog-title">Feuille de soins</h2><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <form id="soap-emit-form" class="dialog-content form-stack">
+      <label>Patient<select name="patient_id" class="patient-options" required></select></label>
+      <label>Acte<select name="act_code" required><option value="C">C · Consultation généraliste</option><option value="CS">CS · Consultation spécialiste</option><option value="K">K · Acte chirurgical</option><option value="Z">Z · Radiologie</option><option value="B">B · Biologie</option><option value="AMI">AMI · Soins infirmiers</option><option value="URG">URG · Urgence</option></select></label>
+      <label>Médecin<input name="doctor" required minlength="2"></label>
+      <label>Date de l’acte<input name="date" type="date" class="soap-date" required></label>
+      <div class="dialog-actions"><button class="button secondary" type="button" data-close-dialog>Fermer</button><button type="submit">Émettre</button></div>
+    </form>
+    <section class="dialog-result" id="soap-emit-result" aria-live="polite" hidden></section>
+  </dialog>
+
+  <dialog class="app-dialog" id="soap-history-dialog" aria-labelledby="soap-history-dialog-title">
+    <div class="dialog-heading"><h2 id="soap-history-dialog-title">Historique des soins</h2><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <form id="soap-history-form" class="dialog-content form-stack">
+      <label>Patient<select name="patient_id" class="patient-options" required></select></label>
+      <div class="dialog-actions"><button class="button secondary" type="button" data-close-dialog>Fermer</button><button type="submit">Consulter</button></div>
+    </form>
+    <section class="dialog-result" id="soap-history-result" aria-live="polite" hidden></section>
+  </dialog>
+
+  <dialog class="app-dialog" id="soap-compare-dialog" aria-labelledby="soap-compare-dialog-title">
+    <div class="dialog-heading"><h2 id="soap-compare-dialog-title">Comparer deux feuilles</h2><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <form id="soap-compare-form" class="dialog-content form-stack">
+      <label>Patient<select name="patient_id" class="patient-options" required></select></label>
+      <label>Première feuille<input name="sheet_1" placeholder="FS-2026-000001" required></label>
+      <label>Deuxième feuille<input name="sheet_2" placeholder="FS-2026-000002" required></label>
+      <div class="dialog-actions"><button class="button secondary" type="button" data-close-dialog>Fermer</button><button type="submit">Comparer</button></div>
+    </form>
+    <section class="dialog-result" id="soap-compare-result" aria-live="polite" hidden></section>
+  </dialog>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

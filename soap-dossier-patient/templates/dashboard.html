@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Vue générale{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><h1>Bonjour, bienvenue.</h1></div>
+  <span class="date-pill">Aujourd’hui · {{ today }}</span>
+</section>
+<section class="hero">
+  <div class="hero-copy"><h2>Un espace serein pour<br>mieux prendre soin.</h2><a class="button button-lime" href="{{ url_for('tools_page') }}">Accéder aux outils <span>→</span></a></div>
+  <div class="hero-orbit" aria-hidden="true"><span>✳</span></div>
+</section>
+<section class="metrics">
+  <article class="metric"><div class="metric-label">Patients enregistrés<span class="metric-icon">♙</span></div><strong>{{ "%02d"|format(patients|length) }}</strong></article>
+  <article class="metric"><div class="metric-label">Couvertures actives<span class="metric-icon">✓</span></div><strong>{{ "%02d"|format(active_count) }}</strong></article>
+  <article class="metric"><div class="metric-label">Feuilles de soins<span class="metric-icon">▤</span></div><strong>{{ "%02d"|format(sheets|length) }}</strong></article>
+  <article class="metric"><div class="metric-label">Total remboursé<span class="metric-icon">↗</span></div><strong>{{ "%.2f"|format(reimbursed_total) }}</strong><small>DT</small></article>
+</section>
+<section class="content-grid">
+  <article class="panel">
+    <div class="panel-heading"><div><h2>Patients suivis</h2></div><a class="inline-link" href="{{ url_for('patients_page') }}">Tous les patients →</a></div>
+    <div class="patient-list">
+      {% for patient in patients[:4] %}
+        <div class="patient-row"><span class="patient-avatar">{{ (patient.prenom[:1] ~ patient.nom[:1])|upper }}</span><div class="patient-info"><b>{{ patient.prenom }} {{ patient.nom }}</b><small>{{ patient.id_patient }} · {{ patient.regime or "Sans régime" }}</small></div><span class="badge {{ 'archived' if not patient.actif else patient.statut|lower if patient.statut else 'unknown' }}">{{ "ARCHIVÉ" if not patient.actif else patient.statut or "INCONNU" }}</span></div>
+      {% endfor %}
+    </div>
+  </article>
+  <article class="panel">
+    <div class="panel-heading"><div><h2>Actes médicaux</h2></div><span class="count-pill">{{ acts|length }} codes</span></div>
+    <div class="act-grid">
+      {% for act in acts[:6] %}
+        <div class="act-item"><span class="act-code">{{ act.code_acte }}</span><div><b>{{ act.libelle }}</b><small>{{ "%.2f"|format(act.tarif_base) }} DT · {{ act.taux_remb }} %</small></div></div>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+<section class="panel section-panel">
+  <div class="panel-heading"><div><h2>Dernières feuilles</h2></div><a class="inline-link" href="{{ url_for('records_page') }}">Voir tout →</a></div>
+  {% if sheets %}
+    <div class="table-scroll"><table><thead><tr><th>Référence</th><th>Patient</th><th>Date</th><th>Acte</th><th>Montant</th><th>Remboursé</th></tr></thead><tbody>
+      {% for sheet in sheets %}
+        <tr><td><span class="reference">{{ sheet.numero_feuille }}</span></td><td>{{ sheet.prenom }} {{ sheet.nom }}</td><td>{{ sheet.date_acte }}</td><td>{{ sheet.code_acte }} · {{ sheet.libelle_acte }}</td><td>{{ "%.2f"|format(sheet.montant_total) }} DT</td><td class="amount">{{ "%.2f"|format(sheet.montant_remb) }} DT</td></tr>
+      {% endfor %}
+    </tbody></table></div>
+  {% else %}
+    <div class="empty-state"><span>✳</span><b>Votre activité commence ici</b><a class="button button-secondary" href="{{ url_for('tools_page') }}">Créer une feuille</a></div>
+  {% endif %}
+</section>
+{% endblock %}

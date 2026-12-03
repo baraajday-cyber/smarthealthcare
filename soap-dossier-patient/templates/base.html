@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f4">
+  <title>{% block title %}ClairSanté{% endblock %} · Espace soins</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='20261124-3') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="{{ url_for('dashboard') }}">
+        <span class="brand-mark">✳</span>
+        <span><b>ClairSanté</b></span>
+      </a>
+      <nav class="navigation" aria-label="Navigation principale">
+        <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}"><span>◫</span>Vue générale</a>
+        <a class="nav-link {% if request.endpoint == 'patients_page' %}active{% endif %}" href="{{ url_for('patients_page') }}"><span>♙</span>Patients</a>
+        <a class="nav-link {% if request.endpoint == 'doctors_page' %}active{% endif %}" href="{{ url_for('doctors_page') }}"><span>⚕</span>Médecins</a>
+        <a class="nav-link {% if request.endpoint == 'records_page' %}active{% endif %}" href="{{ url_for('records_page') }}"><span>▤</span>Feuilles de soins</a>
+        <a class="nav-link {% if request.endpoint == 'tools_page' %}active{% endif %}" href="{{ url_for('tools_page') }}"><span>✣</span>Outils SOAP</a>
+        <a class="nav-link" href="http://127.0.0.1:8080/services"><span>⌕</span>Rendez-vous & suivi</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <a class="wsdl-link" href="{{ config.SOAP_WSDL_URL }}" target="_blank" rel="noreferrer">Contrat SOAP / WSDL ↗</a>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumbs">ClairSanté <span>/</span> {{ self.title() }}</div>
+        <div class="user-chip"><span class="user-avatar">CS</span><span><b>Administration</b></span></div>
+      </header>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack" aria-live="polite">
+            {% for category, message in messages %}
+              <div class="toast {{ 'state-success' if category == 'success' else 'state-denied' }}" role="status" data-toast>
+                <span class="toast-content">{{ message }}</span><button class="toast-dismiss" type="button" data-dismiss-toast aria-label="Fermer la notification">×</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <script src="{{ url_for('static', filename='js/result-banner.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

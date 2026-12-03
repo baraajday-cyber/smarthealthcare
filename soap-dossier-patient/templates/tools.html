@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Outils SOAP{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><h1>Outils de prise en charge</h1></div>
+  <a class="button button-secondary" href="{{ wsdl_url }}" target="_blank" rel="noreferrer">Voir le WSDL ↗</a>
+</section>
+
+{% if result %}
+<section class="operation-result-panel state-{{ result.state }}" id="operation-result" role="status" aria-live="polite">
+  <div class="operation-result-heading">
+    <span class="operation-result-icon" aria-hidden="true">{% if result.state == "success" %}✓{% elif result.state == "warning" %}!{% elif result.state == "denied" %}×{% else %}i{% endif %}</span>
+    <div><p class="eyebrow">Résultat de l’opération</p><h2>{{ result.title }}</h2></div>
+  </div>
+  {% if result.type == "verify" %}
+    <p class="operation-result-lead">{{ result.data.motif }}</p>
+    <div class="operation-result-metrics">
+      <div><span>Remboursement</span><strong>{{ result.data.rate }} %</strong></div>
+      <div><span>Statut assurance</span><strong>{{ result.data.status }}</strong></div>
+      {% if result.data.valid_until %}<div><span>Valide jusqu’au</span><strong>{{ result.data.valid_until }}</strong></div>{% endif %}
+    </div>
+  {% elif result.type == "emit" %}
+    <p class="operation-result-lead">{{ result.data.libelle }}</p>
+    <div class="operation-result-metrics">
+      <div><span>Référence</span><strong>{{ result.data.numero }}</strong></div>
+      <div><span>Patient</span><strong>{{ result.data.patient }} · {{ result.data.patient_id }}</strong></div>
+      <div><span>Médecin</span><strong>{{ result.data.medecin }}</strong></div>
+      <div><span>Date de l’acte</span><strong>{{ result.data.date }}</strong></div>
+      <div><span>Montant total</span><strong>{{ "%.2f"|format(result.data.total) }} DT</strong></div>
+      <div class="highlight"><span>Montant remboursé</span><strong>{{ "%.2f"|format(result.data.rembourse) }} DT · {{ result.data.taux }} %</strong></div>
+      <div><span>Reste à charge</span><strong>{{ "%.2f"|format(result.data.reste) }} DT</strong></div>
+    </div>
+  {% elif result.type == "history" %}
+    <p class="operation-result-lead">Historique de {{ result.data.name }}</p>
+    <div class="operation-result-metrics">
+      <div><span>Feuilles enregistrées</span><strong>{{ result.data.count }}</strong></div>
+      <div class="highlight"><span>Total remboursé</span><strong>{{ "%.2f"|format(result.data.total) }} DT</strong></div>
+    </div>
+    {% if result.data.sheets %}
+    <div class="table-scroll operation-result-table"><table>
+      <thead><tr><th>Référence</th><th>Date</th><th>Acte</th><th>Médecin</th><th>Remboursé</th><th>À charge</th></tr></thead>
+      <tbody>{% for sheet in result.data.sheets %}
+        <tr><td class="reference">{{ sheet.numero }}</td><td>{{ sheet.date }}</td><td>{{ sheet.code }} · {{ sheet.libelle }}</td><td>{{ sheet.medecin }}</td><td><b>{{ "%.2f"|format(sheet.rembourse) }} DT</b></td><td>{{ "%.2f"|format(sheet.reste) }} DT</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="empty-patients">Aucune feuille de soins enregistrée pour ce patient.</p>{% endif %}
+  {% elif result.type == "compare" %}
+    <p class="operation-result-lead">{{ result.data.conclusion }}</p>
+    <div class="operation-result-metrics">
+      <div><span>Écart de remboursement</span><strong>{{ result.data.rate_difference|abs }} points</strong></div>
+      <div><span>Écart de montant remboursé</span><strong>{{ "%.2f"|format(result.data.reimbursement_difference|abs) }} DT</strong></div>
+      <div class="highlight"><span>Meilleure prise en charge</span><strong>{% if result.data.best == "EGALITE" %}Égalité{% else %}{{ result.data.best }}{% endif %}</strong></div>
+    </div>
+    <div class="comparison-sheets">
+      {% for sheet in result.data.sheets %}
+        <article class="comparison-sheet {% if result.data.best == sheet.numero %}best{% endif %}">
+          <span>{{ "Feuille 1" if loop.first else "Feuille 2" }}</span><h3>{{ sheet.numero }}</h3>
+          <p>{{ sheet.code }} · {{ sheet.libelle }}</p><p>{{ sheet.date }} · {{ sheet.medecin }}</p>
+          <strong>{{ sheet.taux }} % remboursé</strong>
+          <small>{{ "%.2f"|format(sheet.rembourse) }} DT remboursés · {{ "%.2f"|format(sheet.reste) }} DT à charge</small>
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+  <div class="operation-result-actions">
+    <a class="button button-secondary" href="{{ url_for('tools_page') }}">Retour aux services</a>
+    <a class="button button-primary" href="{{ url_for('records_page') }}">Voir les feuilles de soins</a>
+  </div>
+</section>
+{% else %}
+<section class="soap-services" aria-label="Services SOAP">
+  <button class="soap-service-button" type="button" data-open-service="verify-dialog" aria-haspopup="dialog">
+    <span class="soap-service-symbol" aria-hidden="true">✓</span><span class="soap-service-copy"><strong>Vérifier les droits</strong></span><span class="soap-service-arrow" aria-hidden="true">→</span>
+  </button>
+  <button class="soap-service-button" id="emission" type="button" data-open-service="emit-dialog" aria-haspopup="dialog">
+    <span class="soap-service-symbol" aria-hidden="true">＋</span><span class="soap-service-copy"><strong>Émettre une feuille</strong></span><span class="soap-service-arrow" aria-hidden="true">→</span>
+  </button>
+  <button class="soap-service-button" type="button" data-open-service="history-dialog" aria-haspopup="dialog">
+    <span class="soap-service-symbol" aria-hidden="true">↗</span><span class="soap-service-copy"><strong>Historique patient</strong></span><span class="soap-service-arrow" aria-hidden="true">→</span>
+  </button>
+  <button class="soap-service-button" type="button" data-open-service="compare-dialog" aria-haspopup="dialog">
+    <span class="soap-service-symbol" aria-hidden="true">⇄</span><span class="soap-service-copy"><strong>Comparer deux feuilles</strong></span><span class="soap-service-arrow" aria-hidden="true">→</span>
+  </button>
+</section>
+
+<dialog class="app-dialog service-dialog" id="verify-dialog" aria-labelledby="verify-title" {% if form_state.get('operation') == 'verify' %}data-auto-open{% endif %}>
+  <form method="post" class="dialog-form form-stack"><div class="dialog-heading"><div><h2 id="verify-title">Vérifier les droits</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <input type="hidden" name="operation" value="verify">
+    <label>Patient<select name="patient_id" required>{% for patient in patients %}<option value="{{ patient.id_patient }}" {% if form_state.get('operation') == 'verify' and form_state.get('patient_id') == patient.id_patient %}selected{% endif %}>{{ patient.id_patient }} · {{ patient.prenom }} {{ patient.nom }}</option>{% endfor %}</select></label>
+    <label>Acte<select name="code_acte" required>{% for act in acts %}<option value="{{ act.code_acte }}" {% if form_state.get('operation') == 'verify' and form_state.get('code_acte') == act.code_acte %}selected{% endif %}>{{ act.code_acte }} · {{ act.libelle }} — {{ "%.2f"|format(act.tarif_base) }} DT</option>{% endfor %}</select></label>
+    <label>Date de l’acte<input type="date" name="date_acte" value="{{ form_state.get('date_acte', today) }}" required></label>
+    <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Annuler</button><button class="button button-primary" type="submit">Vérifier les droits →</button></div>
+  </form>
+</dialog>
+<dialog class="app-dialog service-dialog" id="emit-dialog" aria-labelledby="emit-title" {% if form_state.get('operation') == 'emit' %}data-auto-open{% endif %}>
+  <form method="post" class="dialog-form form-stack"><div class="dialog-heading"><div><h2 id="emit-title">Émettre une feuille</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <input type="hidden" name="operation" value="emit">
+    <label>Patient<select name="patient_id" required>{% for patient in patients %}<option value="{{ patient.id_patient }}" {% if form_state.get('operation') == 'emit' and form_state.get('patient_id') == patient.id_patient %}selected{% endif %}>{{ patient.id_patient }} · {{ patient.prenom }} {{ patient.nom }}</option>{% endfor %}</select></label>
+    <label>Acte<select name="code_acte" required>{% for act in acts %}<option value="{{ act.code_acte }}" {% if form_state.get('operation') == 'emit' and form_state.get('code_acte') == act.code_acte %}selected{% endif %}>{{ act.code_acte }} · {{ act.libelle }} — {{ "%.2f"|format(act.tarif_base) }} DT</option>{% endfor %}</select></label>
+    <label>Médecin<select name="medecin" required><option value="">Choisir un médecin</option>{% for doctor in doctors %}<option value="{{ doctor.nom }}" {% if form_state.get('operation') == 'emit' and form_state.get('medecin') == doctor.nom %}selected{% endif %}>{{ doctor.nom }}</option>{% endfor %}</select></label>
+    <a class="inline-link" href="{{ url_for('doctors_page') }}">Ajouter ou consulter les médecins ↗</a>
+    <label>Date de l’acte<input type="date" name="date_acte" value="{{ form_state.get('date_acte', today) }}" required></label>
+    <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Annuler</button><button class="button button-primary" type="submit">Émettre la feuille →</button></div>
+  </form>
+</dialog>
+<dialog class="app-dialog service-dialog" id="history-dialog" aria-labelledby="history-title" {% if form_state.get('operation') == 'history' %}data-auto-open{% endif %}>
+  <form method="post" class="dialog-form form-stack"><div class="dialog-heading"><div><h2 id="history-title">Historique patient</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <input type="hidden" name="operation" value="history">
+    <label>Patient<select name="patient_id" required>{% for patient in patients %}<option value="{{ patient.id_patient }}" {% if form_state.get('operation') == 'history' and form_state.get('patient_id') == patient.id_patient %}selected{% endif %}>{{ patient.id_patient }} · {{ patient.prenom }} {{ patient.nom }}</option>{% endfor %}</select></label>
+    <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Annuler</button><button class="button button-primary" type="submit">Charger l’historique →</button></div>
+  </form>
+</dialog>
+<dialog class="app-dialog service-dialog" id="compare-dialog" aria-labelledby="compare-title" {% if form_state.get('operation') == 'compare' %}data-auto-open{% endif %}>
+  <form method="post" class="dialog-form form-stack"><div class="dialog-heading"><div><h2 id="compare-title">Comparer deux feuilles</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <input type="hidden" name="operation" value="compare">
+    <label>Patient<select name="patient_id" required>{% for patient in patients %}<option value="{{ patient.id_patient }}" {% if form_state.get('operation') == 'compare' and form_state.get('patient_id') == patient.id_patient %}selected{% endif %}>{{ patient.id_patient }} · {{ patient.prenom }} {{ patient.nom }}</option>{% endfor %}</select></label>
+    <label>Première feuille<select name="sheet_one" required {% if not sheets %}disabled{% endif %}>{% for sheet in sheets %}<option value="{{ sheet.numero_feuille }}" {% if form_state.get('operation') == 'compare' and form_state.get('sheet_one') == sheet.numero_feuille %}selected{% endif %}>{{ sheet.numero_feuille }} · {{ sheet.code_acte }} · {{ sheet.prenom }} {{ sheet.nom }}</option>{% endfor %}</select></label>
+    <label>Deuxième feuille<select name="sheet_two" required {% if not sheets %}disabled{% endif %}>{% for sheet in sheets %}<option value="{{ sheet.numero_feuille }}" {% if form_state.get('operation') == 'compare' and form_state.get('sheet_two') == sheet.numero_feuille %}selected{% endif %}>{{ sheet.numero_feuille }} · {{ sheet.code_acte }} · {{ sheet.prenom }} {{ sheet.nom }}</option>{% endfor %}</select></label>
+    <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Annuler</button><button class="button button-primary" type="submit" {% if not sheets %}disabled{% endif %}>Comparer les garanties →</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/tools-dialogs.js', v='20261124') }}" defer></script>{% endblock %}

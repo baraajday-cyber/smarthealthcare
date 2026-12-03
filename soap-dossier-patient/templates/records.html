@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Feuilles de soins{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Feuilles de soins</h1></div><a class="button button-primary" href="{{ url_for('tools_page') }}#emission">＋ Nouvelle feuille</a></section>
+<section class="panel section-panel">
+  <div class="panel-heading"><div><h2>Registre des feuilles</h2></div><input class="search-input" type="search" placeholder="Référence, patient, acte…" aria-label="Rechercher une feuille" data-search="#records-table tbody tr"></div>
+  {% if sheets %}
+    <div class="table-scroll"><table id="records-table"><thead><tr><th>Référence</th><th>Patient</th><th>Date</th><th>Acte</th><th>Médecin</th><th>Total</th><th>Remboursé</th><th>À charge</th></tr></thead><tbody>
+      {% for sheet in sheets %}
+        <tr><td><span class="reference">{{ sheet.numero_feuille }}</span></td><td>{{ sheet.prenom }} {{ sheet.nom }}<small class="table-sub">{{ sheet.id_patient }}</small></td><td>{{ sheet.date_acte }}</td><td>{{ sheet.code_acte }} · {{ sheet.libelle_acte }}</td><td>{{ sheet.medecin }}</td><td>{{ "%.2f"|format(sheet.montant_total) }} DT</td><td class="amount">{{ "%.2f"|format(sheet.montant_remb) }} DT</td><td>{{ "%.2f"|format(sheet.reste_a_charge) }} DT</td></tr>
+      {% endfor %}
+    </tbody></table></div>
+  {% else %}
+    <div class="empty-state"><span>▤</span><b>Aucune feuille pour le moment</b><a class="button button-primary" href="{{ url_for('tools_page') }}#emission">Émettre une feuille →</a></div>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/search.js') }}" defer></script>{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Médecins{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><h1>Médecins</h1></div>
+  <button class="button button-primary" type="button" data-open-dialog="doctor-dialog" data-mode="create">＋ Nouveau médecin</button>
+</section>
+<section class="panel section-panel">
+  <div class="panel-heading"><div><h2>Répertoire médical</h2></div><input class="search-input" type="search" placeholder="Rechercher un médecin…" aria-label="Rechercher un médecin" data-search="#doctor-table tbody tr"></div>
+  <div class="table-scroll"><table id="doctor-table"><thead><tr><th>Médecin</th><th>Spécialité</th><th>Contact</th><th>Patients suivis</th><th>Dernière consultation</th><th>Actions</th></tr></thead><tbody>
+    {% for doctor in doctors %}
+      {% set patients = patient_groups.get(doctor.nom, []) %}
+      <tr><td><div class="table-person"><span class="doctor-avatar" aria-hidden="true">⚕</span><span><b>{{ doctor.nom }}</b>{% if not doctor.actif %}<small class="badge archived">ARCHIVÉ</small>{% endif %}</span></div></td>
+        <td>{{ doctor.specialite or "À renseigner" }}</td>
+        <td>{% if doctor.telephone %}<span>{{ doctor.telephone }}</span>{% endif %}{% if doctor.email %}<small class="table-sub">{{ doctor.email }}</small>{% endif %}{% if not doctor.telephone and not doctor.email %}—{% endif %}</td>
+        <td><button class="button button-secondary button-small patients-button" type="button" data-open-dialog="doctor-patients-dialog" data-doctor-group="{{ doctor.nom }}"><span class="count-pill">{{ patients|length }}</span> Voir les patients</button></td>
+        <td>{{ patients|map(attribute='last_visit')|max if patients else "—" }}</td>
+        <td><div class="row-actions">
+          {% if doctor.actif %}
+            <button class="button button-secondary button-small" type="button" data-open-dialog="doctor-dialog" data-mode="edit" data-name="{{ doctor.nom }}" data-specialty="{{ doctor.specialite }}" data-phone="{{ doctor.telephone }}" data-email="{{ doctor.email }}">Modifier</button>
+            <button class="button button-danger button-small" type="button" data-open-dialog="doctor-delete-dialog" data-name="{{ doctor.nom }}">Retirer</button>
+          {% else %}
+            <button class="button button-secondary button-small" type="button" data-open-dialog="doctor-dialog" data-mode="restore" data-name="{{ doctor.nom }}" data-specialty="{{ doctor.specialite }}" data-phone="{{ doctor.telephone }}" data-email="{{ doctor.email }}">Réactiver</button>
+          {% endif %}
+        </div></td>
+      </tr>
+    {% endfor %}
+    {% if not doctors %}<tr><td colspan="6">Aucun médecin enregistré.</td></tr>{% endif %}
+  </tbody></table></div>
+</section>
+{% if historical_doctors %}
+<section class="panel section-panel">
+  <div class="panel-heading"><div><h2>Consultations sous un ancien nom</h2></div></div>
+  <div class="table-scroll"><table><thead><tr><th>Ancien nom</th><th>Patients suivis</th><th>Dernière consultation</th></tr></thead><tbody>
+    {% for doctor_name in historical_doctors %}
+      {% set patients = patient_groups.get(doctor_name, []) %}
+      <tr><td><b>{{ doctor_name }}</b></td><td><button class="button button-secondary button-small patients-button" type="button" data-open-dialog="doctor-patients-dialog" data-doctor-group="{{ doctor_name }}" data-historical="true"><span class="count-pill">{{ patients|length }}</span> Voir les patients</button></td><td>{{ patients|map(attribute='last_visit')|max if patients else "—" }}</td></tr>
+    {% endfor %}
+  </tbody></table></div>
+</section>
+{% endif %}
+
+<dialog class="app-dialog confirm-dialog" id="doctor-dialog" aria-labelledby="doctor-dialog-title">
+  <form method="post" action="{{ url_for('doctors_page') }}" class="dialog-form">
+    <div class="dialog-heading"><div><h2 id="doctor-dialog-title">Nouveau médecin</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <input type="hidden" name="operation" value="create"><input type="hidden" name="ancien_nom">
+    <label>Nom du médecin<input name="nom" maxlength="120" required></label>
+    <label>Spécialité<input name="specialite" maxlength="100"></label>
+    <label>Téléphone<input name="telephone" type="tel" maxlength="30"></label>
+    <label>E-mail<input name="email" type="email" maxlength="254"></label>
+    <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Annuler</button><button class="button button-primary" type="submit">Enregistrer</button></div>
+  </form>
+</dialog>
+<dialog class="app-dialog patients-dialog" id="doctor-patients-dialog" aria-labelledby="doctor-patients-title">
+  <div class="dialog-form">
+    <div class="dialog-heading"><div><h2 id="doctor-patients-title">Patients du médecin</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    {% for doctor in doctors %}
+      {% set group_name = doctor.nom %}
+      {% set patients = patient_groups.get(group_name, []) %}
+      <div class="doctor-patient-list" data-patient-list="{{ group_name }}" hidden>
+        {% include "partials/doctor_patient_list.html" %}
+      </div>
+    {% endfor %}
+    {% for group_name in historical_doctors %}
+      {% set patients = patient_groups.get(group_name, []) %}
+      <div class="doctor-patient-list" data-patient-list="{{ group_name }}" hidden>
+        {% include "partials/doctor_patient_list.html" %}
+      </div>
+    {% endfor %}
+    <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Fermer</button></div>
+  </div>
+</dialog>
+<dialog class="app-dialog confirm-dialog" id="doctor-delete-dialog" aria-labelledby="doctor-delete-title">
+  <form method="post" action="{{ url_for('doctors_page') }}" class="dialog-form">
+    <div class="dialog-heading"><div><h2 id="doctor-delete-title">Retirer ce médecin ?</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <input type="hidden" name="operation" value="delete"><input type="hidden" name="ancien_nom">
+    <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Annuler</button><button class="button button-danger" type="submit">Retirer du répertoire</button></div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/search.js') }}" defer></script><script src="{{ url_for('static', filename='js/management-dialogs.js') }}" defer></script>{% endblock %}

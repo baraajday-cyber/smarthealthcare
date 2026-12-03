@@ -1,0 +1,20 @@
+{% if patients %}
+  <div class="table-scroll doctor-patient-table">
+    <table>
+      <thead><tr><th>Patient</th><th>Identifiant</th><th>Feuilles</th><th>Dernière consultation</th><th>Statut</th></tr></thead>
+      <tbody>
+        {% for patient in patients %}
+          <tr data-patient="{{ patient.id_patient }}">
+            <td><b>{{ patient.prenom }} {{ patient.nom }}</b></td>
+            <td>{{ patient.id_patient }}</td>
+            <td>{{ patient.sheet_count }}</td>
+            <td>{{ patient.last_visit }}</td>
+            <td>{% if patient.patient_actif %}<span class="badge actif">Actif</span>{% else %}<span class="badge archived">Archivé</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <p class="empty-patients">Aucune feuille de soins n’est enregistrée pour ce médecin.</p>
+{% endif %}

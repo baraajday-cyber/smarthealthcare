@@ -1,0 +1,109 @@
+services:
+  soap:
+    build:
+      context: ./soap-dossier-patient
+    environment:
+      SOAP_HOST: 0.0.0.0
+      SOAP_PORT: 8001
+      SOAP_WS_USER: ${SOAP_WS_USER:-smart-healthcare-client}
+      SOAP_WS_PASSWORD: ${SOAP_WS_PASSWORD:-demo-password-change-me}
+      SOAP_DB_PATH: /data/dossier_patient.db
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - soap-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/?wsdl', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  legacy-ui:
+    build:
+      context: ./soap-dossier-patient
+    command: ["python", "web_ui.py"]
+    environment:
+      SOAP_UI_HOST: 0.0.0.0
+      SOAP_UI_PORT: 5000
+      SOAP_WSDL_URL: http://soap:8001/?wsdl
+      SOAP_WS_USER: ${SOAP_WS_USER:-smart-healthcare-client}
+      SOAP_WS_PASSWORD: ${SOAP_WS_PASSWORD:-demo-password-change-me}
+      SOAP_DB_PATH: /data/dossier_patient.db
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - soap-data:/data
+    depends_on:
+      soap:
+        condition: service_healthy
+
+  portal-rest:
+    build:
+      context: .
+      dockerfile: services/portal-rest/Dockerfile
+    environment:
+      PORTAL_DB_PATH: /data/portal.db
+    ports:
+      - "127.0.0.1:8100:8100"
+    volumes:
+      - portal-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  dashboard-graphql:
+    build:
+      context: .
+      dockerfile: services/dashboard-graphql/Dockerfile
+    ports:
+      - "127.0.0.1:8200:8200"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8200/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  telemetry-grpc:
+    build:
+      context: .
+      dockerfile: services/telemetry-grpc/Dockerfile
+    ports:
+      - "127.0.0.1:50051:50051"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import grpc; c=grpc.insecure_channel('127.0.0.1:50051'); grpc.channel_ready_future(c).result(timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    environment:
+      SOAP_WSDL_URL: http://soap:8001/?wsdl
+      SOAP_WS_USER: ${SOAP_WS_USER:-smart-healthcare-client}
+      SOAP_WS_PASSWORD: ${SOAP_WS_PASSWORD:-demo-password-change-me}
+      PORTAL_REST_URL: http://portal-rest:8100
+      DASHBOARD_GRAPHQL_URL: http://dashboard-graphql:8200/graphql
+      TELEMETRY_GRPC_TARGET: telemetry-grpc:50051
+      GATEWAY_PORT: 8080
+      LEGACY_UI_URL: http://127.0.0.1:5000/
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      soap:
+        condition: service_healthy
+      portal-rest:
+        condition: service_healthy
+      dashboard-graphql:
+        condition: service_healthy
+      telemetry-grpc:
+        condition: service_healthy
+      legacy-ui:
+        condition: service_started
+
+volumes:
+  soap-data:
+  portal-data:

@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package smarthealthcare.telemetry.v1;
+
+service TelemetryService {
+  rpc StreamVitals(stream VitalReading) returns (stream MedicalAlert);
+}
+
+message VitalReading {
+  string patient_id = 1;
+  string device_id = 2;
+  int32 heart_rate_bpm = 3;
+  int32 spo2_percent = 4;
+  bool fall_detected = 5;
+  int64 observed_at_unix_ms = 6;
+}
+
+message MedicalAlert {
+  string id = 1;
+  string patient_id = 2;
+  string category = 3;
+  string priority = 4;
+  string message = 5;
+  int64 created_at_unix_ms = 6;
+  int32 heart_rate_bpm = 7;
+  int32 spo2_percent = 8;
+}

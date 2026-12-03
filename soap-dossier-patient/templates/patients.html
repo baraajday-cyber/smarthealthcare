@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Patients{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><h1>Patients</h1></div>
+  <button class="button button-primary" type="button" data-open-dialog="patient-dialog" data-mode="create">＋ Nouveau patient</button>
+</section>
+<section class="panel section-panel">
+  <div class="panel-heading"><div><h2>Répertoire des patients</h2></div><input class="search-input" type="search" placeholder="Rechercher un patient…" aria-label="Rechercher un patient" data-search="#patient-table tbody tr"></div>
+  <div class="table-scroll"><table id="patient-table"><thead><tr><th>Patient</th><th>Identifiant</th><th>Régime</th><th>Assurance</th><th>Valide jusqu’au</th><th>Plafond</th><th>Gestion</th></tr></thead><tbody>
+    {% for patient in patients %}
+      <tr>
+        <td><div class="table-person"><span class="patient-avatar">{{ (patient.prenom[:1] ~ patient.nom[:1])|upper }}</span><span><b>{{ patient.prenom }} {{ patient.nom }}</b><small>{{ patient.id_cnam }}</small></span></div></td>
+        <td>{{ patient.id_patient }}</td><td>{{ patient.regime or "—" }}</td>
+        <td><span class="badge {{ patient.statut|lower if patient.statut else 'unknown' }}">{{ patient.statut or "INCONNU" }}</span>{% if not patient.actif %}<span class="badge archived">ARCHIVÉ</span>{% endif %}</td>
+        <td>{{ patient.date_fin_validite or "—" }}</td><td>{{ "%.0f"|format(patient.plafond_annuel) if patient.plafond_annuel is not none else "—" }} DT</td>
+        <td><div class="row-actions">
+          <button class="button button-secondary button-small" type="button" data-open-dialog="patient-dialog" data-mode="edit"
+            data-id="{{ patient.id_patient }}" data-first-name="{{ patient.prenom }}" data-last-name="{{ patient.nom }}"
+            data-birthday="{{ patient.date_naissance }}" data-regime="{{ patient.regime }}"
+            data-status="{{ patient.statut }}" data-valid-until="{{ patient.date_fin_validite }}"
+            data-ceiling="{{ patient.plafond_annuel }}" data-active="{{ patient.actif }}">Modifier</button>
+          {% if patient.actif %}<button class="button button-danger button-small" type="button" data-open-dialog="archive-dialog" data-id="{{ patient.id_patient }}" data-name="{{ patient.prenom }} {{ patient.nom }}">Archiver</button>{% endif %}
+        </div></td>
+      </tr>
+    {% endfor %}
+  </tbody></table></div>
+</section>
+
+<dialog class="app-dialog" id="patient-dialog" aria-labelledby="patient-dialog-title">
+  <form method="post" action="{{ url_for('patients_page') }}" class="dialog-form">
+    <div class="dialog-heading"><div><h2 id="patient-dialog-title">Nouveau patient</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <input type="hidden" name="operation" value="create"><input type="hidden" name="id_patient">
+    <div class="form-grid">
+      <label>Prénom<input name="prenom" maxlength="80" required></label>
+      <label>Nom<input name="nom" maxlength="80" required></label>
+      <label>Date de naissance<input type="date" name="date_naissance" max="{{ today }}" required></label>
+      <label>Régime<select name="regime" required>{% for regime in regimes %}<option value="{{ regime }}">{{ regime }}</option>{% endfor %}</select></label>
+      <label>Statut assurance<select name="statut" required>{% for status in ('ACTIF', 'SUSPENDU', 'EXPIRE') %}<option value="{{ status }}">{{ status }}</option>{% endfor %}</select></label>
+      <label>Fin de validité<input type="date" name="date_fin_validite" value="{{ default_valid_until }}" required></label>
+      <label>Plafond annuel (DT)<input type="number" name="plafond_annuel" min="0.01" step="0.01" value="3000" required></label>
+      <label class="active-toggle">Accès aux opérations SOAP<select name="actif"><option value="1">Actif</option><option value="0">Archivé</option></select></label>
+    </div>
+    <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Annuler</button><button class="button button-primary" type="submit">Enregistrer le patient</button></div>
+  </form>
+</dialog>
+<dialog class="app-dialog confirm-dialog" id="archive-dialog" aria-labelledby="archive-dialog-title">
+  <form method="post" action="{{ url_for('patients_page') }}" class="dialog-form">
+    <input type="hidden" name="operation" value="archive"><input type="hidden" name="id_patient">
+    <div class="dialog-heading"><div><h2 id="archive-dialog-title">Archiver ce patient ?</h2></div><button class="dialog-close" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+    <p class="dialog-note"><b data-confirm-name></b></p>
+    <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Annuler</button><button class="button button-danger" type="submit">Archiver le dossier</button></div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/search.js') }}" defer></script><script src="{{ url_for('static', filename='js/management-dialogs.js') }}" defer></script>{% endblock %}

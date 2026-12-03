@@ -1,0 +1,4 @@
+spyne==2.14.0
+lxml
+zeep
+Flask>=3.0,<4.0

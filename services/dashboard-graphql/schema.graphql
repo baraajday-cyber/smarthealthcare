@@ -1,0 +1,44 @@
+type AlertRecord {
+  id: String!
+  category: String!
+  priority: String!
+  message: String!
+  createdAt: String!
+}
+
+type CareEvent {
+  date: String!
+  event: String!
+}
+
+type Mutation {
+  recordReading(patientId: String!, heartRate: Int!, spo2: Int!, alertCategory: String = null, priority: String! = "URGENTE", alertMessage: String! = ""): AlertRecord
+}
+
+type PatientDashboard {
+  id: String!
+  name: String!
+  department: String!
+  pathology: String!
+  riskLevel: String!
+  latestVitals: VitalSnapshot
+  recentAlerts: [AlertRecord!]!
+  currentTreatment: Treatment
+  careHistory: [CareEvent!]!
+}
+
+type Query {
+  patient(patientId: String!): PatientDashboard
+  patients(department: String = null, pathology: String = null, riskLevel: String = null): [PatientDashboard!]!
+}
+
+type Treatment {
+  name: String!
+  instructions: String!
+}
+
+type VitalSnapshot {
+  heartRate: Int!
+  spo2: Int!
+  recordedAt: String!
+}
