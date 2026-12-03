@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Smart Healthcare — plateforme multi-protocoles
 
 Prototype pédagogique répondant au cahier des charges : quatre microservices
@@ -133,4 +134,6 @@ Il s’agit d’une démonstration locale, sans authentification des utilisateur
 WS-Security) ni autorisation par rôle. Ne pas l’exposer à Internet ni l’utiliser avec des données ou des
 décisions médicales réelles. Les dossiers GraphQL et seuils biométriques sont
 des exemples de démonstration, pas un dossier patient de production.
+=======
+>>>>>>> aae10bf0fb6cc53da956fa766d9fad4123854368
 # smarthealthcare
